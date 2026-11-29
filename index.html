@@ -1,0 +1,1455 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>If Abiliner CHESS</title>
+
+<style>
+:root {
+ --bg:#0d1220;
+ --panel:#171f33;
+ --panel2:#202b43;
+ --text:#eef3ff;
+ --muted:#9eacc8;
+ --accent:#72c8ff;
+ --gold:#f4c96b;
+}
+* { box-sizing:border-box; }
+body {
+ margin:0;
+ background:radial-gradient(circle at 50% 0,#1d3151,var(--bg) 55%);
+ color:var(--text);
+ font-family:system-ui,sans-serif;
+}
+header {
+ padding:16px;
+ border-bottom:1px solid #34415c;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:10px;
+}
+h1 { margin:0; font-size:26px; }
+main {
+ max-width:1200px;
+ margin:auto;
+ padding:14px;
+ display:grid;
+ grid-template-columns:minmax(280px,1.2fr) minmax(270px,.8fr);
+ gap:15px;
+}
+.panel {
+ background:#141d30ef;
+ border:1px solid #34415c;
+ border-radius:15px;
+ padding:15px;
+ min-width:0;
+}
+.board-wrap { max-width:680px; margin:auto; }
+.board-wrap {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border: 5px solid #71829e;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sq {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+}
+.sq.light { background:#dce4ef; }
+.sq.dark { background:#7186a5; }
+.sq.sel { outline:4px solid var(--gold); outline-offset:-4px; }
+.sq.target:after {
+ content:"";
+ position:absolute;
+ width:20%;
+ aspect-ratio:1;
+ border-radius:50%;
+ background:#173e65aa;
+}
+.sq.capture:after {
+ content:"";
+ position:absolute;
+ inset:4px;
+ border:4px solid #a22d48;
+ border-radius:50%;
+}
+.piece-symbol {
+ font-size:clamp(23px,5vw,51px);
+ line-height:1;
+ color:#111827;
+ z-index:1;
+}
+.piece-name {
+ font-size:clamp(7px,1.5vw,12px);
+ font-weight:800;
+ color:#15233a;
+ background:#ffffffbb;
+ border-radius:4px;
+ padding:1px 4px;
+ margin-top:2px;
+ z-index:1;
+}
+.coord {
+ position:absolute;
+ left:3px;
+ top:2px;
+ font-size:9px;
+ color:#26354e;
+ opacity:.65;
+}
+.row {
+ display:flex;
+ gap:8px;
+ align-items:center;
+ flex-wrap:wrap;
+}
+.btn,select {
+ background:var(--panel2);
+ border:1px solid #455879;
+ color:var(--text);
+ padding:9px 12px;
+ border-radius:9px;
+ cursor:pointer;
+}
+.btn.primary {
+ background:#24567b;
+ border-color:#4c9bd0;
+}
+.btn:disabled { opacity:.4; cursor:not-allowed; }
+h2 { font-size:16px; margin:0 0 12px; }
+h3 { font-size:14px; margin:15px 0 8px; color:#c8d8f2; }
+.muted { color:var(--muted); font-size:13px; }
+.stat {
+ background:var(--panel2);
+ padding:10px;
+ border-radius:10px;
+ flex:1;
+ min-width:90px;
+}
+.stat b {
+ display:block;
+ font-size:21px;
+ color:var(--gold);
+}
+.status {
+ margin:12px 0;
+ min-height:24px;
+ color:var(--muted);
+}
+.tabs {
+ display:flex;
+ gap:6px;
+ margin-bottom:12px;
+}
+.tab { flex:1; }
+.tab.active {
+ background:#24567b;
+ border-color:var(--accent);
+}
+.log {
+ height:120px;
+ overflow:auto;
+ background:#0b1220;
+ border-radius:9px;
+ padding:9px;
+ font-size:12px;
+ color:#b9c8df;
+}
+.log div {
+ padding:3px 0;
+ border-bottom:1px solid #1c2a40;
+}
+.char {
+ background:var(--panel2);
+ border:1px solid #3b4c6a;
+ border-radius:10px;
+ padding:10px;
+ margin-bottom:8px;
+}
+.hidden { display:none; }
+#result {
+ display:none;
+ text-align:center;
+ font-size:24px;
+ color:var(--gold);
+ font-weight:bold;
+ padding:15px;
+}
+@media(max-width:800px) {
+ main { grid-template-columns:1fr; padding:8px; }
+ .panel { padding:10px; }
+ h1 { font-size:21px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div>
+  <h1>IF ABILINER <span style="color:#72c8ff">CHESS</span></h1>
+  <small>Ability Chess Prototype</small>
+ </div>
+ <div class="row">
+  <select id="mode">
+   <option value="cpu">コンピュータ戦</option>
+   <option value="local">2人対戦</option>
+  </select>
+  <select id="humanSide">
+   <option value="w">あなた：白</option>
+   <option value="b">あなた：黒</option>
+  </select>
+ </div>
+</header>
+
+<main>
+
+<section class="panel">
+
+ <div class="row" style="justify-content:space-between">
+  <h2>対局盤面</h2>
+  <div class="row">
+   <button class="btn" id="flip">盤面反転</button>
+   <button class="btn" id="reset">リセット</button>
+  </div>
+ </div>
+
+ <div class="board-wrap">
+  <div id="board" class="board"></div>
+ </div>
+
+ <div id="status" class="status">対局開始</div>
+ <div id="result"></div>
+
+ <div class="row">
+  <div class="stat">
+   <span class="muted">白エレメント</span>
+   <b id="whiteEl">0</b>
+  </div>
+  <div class="stat">
+   <span class="muted">黒エレメント</span>
+   <b id="blackEl">0</b>
+  </div>
+  <div class="stat">
+   <span class="muted">手番</span>
+   <b id="turn" style="font-size:17px">白</b>
+  </div>
+ </div>
+
+ <h3>選択中の駒</h3>
+ <div id="selectedInfo" class="muted">
+  盤面の駒を選択してください。
+ </div>
+
+ <div class="row" style="margin-top:12px">
+  <button class="btn primary" id="ability" disabled>
+   固有能力を発動
+  </button>
+  <button class="btn" id="cancel" disabled>
+   キャンセル
+  </button>
+ </div>
+
+ <p class="muted">
+  能力を発動すると効果音が鳴ります。
+ </p>
+
+</section>
+
+<aside class="panel">
+
+ <div class="tabs">
+  <button class="btn tab active" data-tab="deck">デッキ編成</button>
+  <button class="btn tab" data-tab="rules">能力一覧</button>
+ </div>
+
+ <div id="deck">
+  <h2>デッキ編成</h2>
+  <p class="muted">
+   駒種ごとにキャラクターを設定できます。
+  </p>
+
+  <select id="sideSelect" style="width:100%;margin-bottom:12px">
+   <option value="w">白のデッキ</option>
+   <option value="b">黒のデッキ</option>
+  </select>
+
+  <div id="slots"></div>
+
+  <div class="stat">
+   <span class="muted">初期エレメント合計</span>
+   <b id="deckTotal">0</b>
+  </div>
+
+  <button class="btn primary" id="applyDeck"
+   style="width:100%;margin-top:10px">
+   編成を反映して対局開始
+  </button>
+ </div>
+
+ <div id="rules" class="hidden">
+  <h2>キャラクター能力</h2>
+  <div id="abilityList"></div>
+ </div>
+
+ <h3>対局ログ</h3>
+ <div id="log" class="log"></div>
+
+</aside>
+</main>
+
+<script type="module">
+import { Chess } from
+ "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
+
+/* =================================
+   キャラクター設定
+================================= */
+
+const CHARS = [
+ {
+  id:"yomi", name:"夜見玲弥", short:"夜見",
+  kind:"King", el:500,
+  ability:"三次元掌握",
+  type:"固有移動型", cost:300,
+  desc:"自分のキングを2マス以内の空きマスへ転位させる。"
+ },
+ {
+  id:"shoya", name:"照樹翔哉", short:"翔哉",
+  kind:"Queen", el:360,
+  ability:"魔剣結界陣",
+  type:"攻撃型", cost:400,
+  desc:"直線上3マス以内にいる敵駒を攻撃する。"
+ },
+ {
+  id:"sora", name:"ソラ・シュラランテ", short:"ソラ",
+  kind:"Queen", el:300,
+  ability:"星華乱舞",
+  type:"攻撃型", cost:400,
+  desc:"周囲2マス以内の敵駒を攻撃する。"
+ },
+ {
+  id:"shuria", name:"シュリア・フェンヴ", short:"シュリ",
+  kind:"Bishop", el:280,
+  ability:"天候掌握",
+  type:"地形型", cost:120,
+  desc:"選択した駒の列に嵐を発生させる。"
+ },
+ {
+  id:"hakuto", name:"天理白兎", short:"白兎",
+  kind:"Knight", el:250,
+  ability:"炎水分解",
+  type:"攻撃型", cost:270,
+  desc:"ナイトの移動範囲にいる敵駒を攻撃する。"
+ },
+ {
+  id:"karin", name:"速川夏鈴", short:"夏鈴",
+  kind:"Knight", el:220,
+  ability:"音響絶界",
+  type:"変化型", cost:230,
+  desc:"敵駒1体の移動を相手の次の手番中だけ封じる。"
+ },
+ {
+  id:"rook", name:"一般能力者（守備型）", short:"守備",
+  kind:"Rook", el:160,
+  ability:"簡易結界",
+  type:"回避型", cost:120,
+  desc:"味方駒1体に結界を付与する。"
+ },
+ {
+  id:"bishop", name:"一般能力者（感知型）", short:"感知",
+  kind:"Bishop", el:140,
+  ability:"気配感知",
+  type:"魔法型", cost:100,
+  desc:"次の相手ターン中、能力攻撃を防ぐ。"
+ },
+ {
+  id:"pawn", name:"一般能力者", short:"一般",
+  kind:"Pawn", el:80,
+  ability:"前進強化",
+  type:"固有移動型", cost:80,
+  desc:"ポーンを通常の合法手で移動させる。"
+ }
+];
+
+const DEFAULT_DECKS = {
+ w:{
+  King:"yomi",
+  Queen:"shoya",
+  Rook:"rook",
+  Bishop:"shuria",
+  Knight:"hakuto",
+  Pawn:"pawn"
+ },
+ b:{
+  King:"yomi",
+  Queen:"sora",
+  Rook:"rook",
+  Bishop:"bishop",
+  Knight:"karin",
+  Pawn:"pawn"
+ }
+};
+
+let decks = structuredClone(DEFAULT_DECKS);
+let game = null;
+let selected = null;
+let flipped = false;
+let thinking = false;
+let abilityMode = false;
+let winner = null;
+
+let elements = {w:0,b:0};
+let weather = null;
+let silenced = null;
+let shields = {};
+let magicGuard = {w:false,b:false};
+
+let logs = [];
+let audioContext = null;
+
+const $ = id => document.getElementById(id);
+
+const GLYPH = {
+ w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},
+ b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}
+};
+
+const VALUE = {
+ p:100,n:320,b:330,r:500,q:900,k:20000
+};
+
+function getChar(id) {
+ return CHARS.find(c=>c.id===id);
+}
+
+function pieceKind(type) {
+ return {
+  k:"King",q:"Queen",r:"Rook",
+  b:"Bishop",n:"Knight",p:"Pawn"
+ }[type];
+}
+
+function enemy(color) {
+ return color==="w"?"b":"w";
+}
+
+function sideName(color) {
+ return color==="w"?"白":"黒";
+}
+
+function getPieceName(piece) {
+ return getChar(
+  decks[piece.color][pieceKind(piece.type)]
+ ).short;
+}
+
+/* =================================
+   エレメント
+================================= */
+
+function deckTotal(color) {
+ return (
+  getChar(decks[color].King).el+
+  getChar(decks[color].Queen).el+
+  2*getChar(decks[color].Rook).el+
+  2*getChar(decks[color].Bishop).el+
+  2*getChar(decks[color].Knight).el+
+  8*getChar(decks[color].Pawn).el
+ );
+}
+
+function updateElements() {
+ $("whiteEl").textContent =
+  game.turn()==="w" ? elements.w : "非公開";
+
+ $("blackEl").textContent =
+  game.turn()==="b" ? elements.b : "非公開";
+}
+
+/* =================================
+   効果音
+================================= */
+
+function playSound(id) {
+ try {
+  const AudioCtx =
+   window.AudioContext || window.webkitAudioContext;
+
+  if(!AudioCtx)return;
+
+  if(!audioContext)audioContext=new AudioCtx();
+
+  if(audioContext.state==="suspended") {
+   audioContext.resume();
+  }
+
+  const notes = {
+   yomi:[440,660,880],
+   shoya:[220,440,880],
+   sora:[660,880,1100],
+   shuria:[180,260,390],
+   hakuto:[330,660,440],
+   karin:[880,660,440],
+   rook:[260,390,520],
+   bishop:[520,780,1040],
+   pawn:[300,450,600]
+  };
+
+  const frequencies=notes[id]||[440,660,880];
+  const now=audioContext.currentTime;
+
+  frequencies.forEach((freq,i)=>{
+   const osc=audioContext.createOscillator();
+   const gain=audioContext.createGain();
+
+   osc.type=id==="shuria"?"triangle":"sine";
+   osc.frequency.setValueAtTime(freq,now+i*.09);
+
+   gain.gain.setValueAtTime(.0001,now+i*.09);
+   gain.gain.exponentialRampToValueAtTime(
+    .12,now+i*.09+.02
+   );
+   gain.gain.exponentialRampToValueAtTime(
+    .0001,now+i*.09+.22
+   );
+
+   osc.connect(gain);
+   gain.connect(audioContext.destination);
+
+   osc.start(now+i*.09);
+   osc.stop(now+i*.09+.23);
+  });
+
+ } catch(error) {
+  console.warn("Sound error:",error);
+ }
+}
+
+
+// =================================
+// 駒の移動音
+// =================================
+function playMoveSound(captured=false, king=false) {
+ try {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if(!AudioCtx) return;
+  if(!audioContext) audioContext=new AudioCtx();
+  if(audioContext.state==="suspended") audioContext.resume();
+
+  const ctx=audioContext;
+  const now=ctx.currentTime;
+  const duration=king ? 0.34 : captured ? 0.25 : 0.17;
+  const base=king ? 155 : captured ? 245 : 390;
+
+  // 駒が盤に当たる低めの「コツッ」という音
+  const body=ctx.createOscillator();
+  const bodyGain=ctx.createGain();
+  body.type="triangle";
+  body.frequency.setValueAtTime(base,now);
+  body.frequency.exponentialRampToValueAtTime(base*0.38,now+duration);
+  bodyGain.gain.setValueAtTime(0.0001,now);
+  bodyGain.gain.exponentialRampToValueAtTime(king?0.2:captured?0.15:0.105,now+0.008);
+  bodyGain.gain.exponentialRampToValueAtTime(0.0001,now+duration);
+  body.connect(bodyGain);
+  bodyGain.connect(ctx.destination);
+  body.start(now);
+  body.stop(now+duration);
+
+  // 金属が触れ合うような短い高音
+  const ring=ctx.createOscillator();
+  const ringGain=ctx.createGain();
+  ring.type="sine";
+  ring.frequency.setValueAtTime(king?780:captured?1120:1580,now);
+  ringGain.gain.setValueAtTime(0.0001,now);
+  ringGain.gain.exponentialRampToValueAtTime(king?0.07:captured?0.055:0.04,now+0.004);
+  ringGain.gain.exponentialRampToValueAtTime(0.0001,now+(king?0.32:0.13));
+  ring.connect(ringGain);
+  ringGain.connect(ctx.destination);
+  ring.start(now);
+  ring.stop(now+(king?0.32:0.13));
+ } catch(error) {
+  console.warn("Move sound error:",error);
+ }
+}
+
+
+/* =================================
+   初期化
+================================= */
+
+function addLog(message) {
+ logs.unshift(message);
+
+ $("log").innerHTML=logs.slice(0,35)
+  .map(x=>`<div>${x}</div>`).join("");
+}
+
+// chess.js標準の「自分のキングを危険にさらす手を禁止する」判定を無効化する。
+// 駒の移動範囲・駒の間の障害物・ポーンの特殊移動などはそのまま維持する。
+function enableUnsafeKingMoves(chess) {
+ const originalMoves=chess._moves.bind(chess);
+ const originalAttacked=chess._attacked.bind(chess);
+
+ chess._moves=function(options={}) {
+  // pseudo-legal movesを使い、キングの安全性による除外を行わない。
+  // キャスリング時の「チェック中／通過マスが攻撃されている」制限も外す。
+  this._attacked=()=>false;
+  try {
+   return originalMoves({...options,legal:false});
+  } finally {
+   this._attacked=originalAttacked;
+  }
+ };
+
+ return chess;
+}
+
+function init() {
+ game=enableUnsafeKingMoves(new Chess());
+
+ selected=null;
+ abilityMode=false;
+ thinking=false;
+ winner=null;
+
+ weather=null;
+ silenced=null;
+ shields={};
+ magicGuard={w:false,b:false};
+
+ elements={
+  w:deckTotal("w"),
+  b:deckTotal("b")
+ };
+
+ logs=[];
+ $("result").style.display="none";
+
+ addLog("対局を開始しました。");
+
+ render();
+
+ if(isCpuTurn())cpuMove();
+}
+
+function isCpuTurn() {
+ return $("mode").value==="cpu" &&
+  game.turn()!==$("humanSide").value;
+}
+
+function isFinished() {
+ return winner!==null || game.isGameOver();
+}
+
+/* =================================
+   能力による移動制限
+================================= */
+
+function isAbilityBlocked(move) {
+ const color=game.turn();
+
+ if(weather && weather.color===color) {
+  if(
+   move.from[0]===weather.file ||
+   move.to[0]===weather.file
+  )return true;
+ }
+
+ if(
+  silenced &&
+  silenced.color===color &&
+  move.from===silenced.square
+ )return true;
+
+ if(
+  move.captured &&
+  shields[move.to]===enemy(color)
+ )return true;
+
+ return false;
+}
+
+function legalMoves(options={}) {
+ return game.moves(options).filter(
+  move=>!isAbilityBlocked(move)
+ );
+}
+
+function expireEffects(movedColor) {
+ const next=game.turn();
+
+ if(weather && weather.color===movedColor) {
+  weather=null;
+ }
+
+ if(silenced && silenced.color===movedColor) {
+  silenced=null;
+ }
+
+ for(const square of Object.keys(shields)) {
+  if(shields[square]===next) {
+   delete shields[square];
+  }
+ }
+
+ if(magicGuard[next]) {
+  magicGuard[next]=false;
+ }
+}
+
+/* =================================
+   勝敗判定
+================================= */
+
+function checkOutcome() {
+ if(winner)return;
+
+ if(game.isCheckmate()) {
+  winner=enemy(game.turn());
+  addLog(sideName(winner)+"の勝利！チェックメイト！");
+  return;
+ }
+
+ if(game.isDraw()) {
+  addLog("引き分けです。");
+  return;
+ }
+
+ if(
+  game.isCheck() &&
+  legalMoves({verbose:true}).length===0
+ ) {
+  winner=enemy(game.turn());
+  addLog(sideName(winner)+"の勝利！");
+ }
+}
+
+/* =================================
+   盤面描画
+================================= */
+
+function render() {
+ const board=$("board");
+ board.innerHTML="";
+
+ const files=flipped
+  ?["h","g","f","e","d","c","b","a"]
+  :["a","b","c","d","e","f","g","h"];
+
+ const ranks=flipped
+  ?[1,2,3,4,5,6,7,8]
+  :[8,7,6,5,4,3,2,1];
+
+ const moves=selected
+  ?legalMoves({square:selected,verbose:true})
+  :[];
+
+ for(let ri=0;ri<8;ri++) {
+  for(let fi=0;fi<8;fi++) {
+   const square=files[fi]+ranks[ri];
+   const piece=game.get(square);
+
+   const el=document.createElement("button");
+
+   el.className="sq "+
+    (((ri+fi)%2)?"dark":"light");
+
+   if(selected===square) {
+    el.classList.add("sel");
+   }
+
+   if(moves.some(m=>m.to===square)) {
+    el.classList.add(piece?"capture":"target");
+   }
+
+   const coord=document.createElement("span");
+   coord.className="coord";
+   coord.textContent=square;
+   el.appendChild(coord);
+
+   if(piece) {
+    const symbol=document.createElement("span");
+    symbol.className="piece-symbol";
+    symbol.textContent=GLYPH[piece.color][piece.type];
+
+    const name=document.createElement("span");
+    name.className="piece-name";
+    name.textContent=getPieceName(piece);
+
+    el.append(symbol,name);
+   }
+
+   el.addEventListener("click",()=>clickSquare(square));
+   board.appendChild(el);
+  }
+ }
+
+ $("turn").textContent=sideName(game.turn());
+ updateElements();
+
+ if(winner) {
+  $("status").textContent=sideName(winner)+"の勝利！";
+  $("result").style.display="block";
+  $("result").textContent=sideName(winner)+" WIN!";
+ } else if(game.isCheck()) {
+  $("status").textContent="チェック！ "+sideName(game.turn())+"の手番";
+ } else if(abilityMode) {
+  $("status").textContent="能力の対象を選択してください。";
+ } else {
+  $("status").textContent=sideName(game.turn())+"の手番です。";
+ }
+
+ const piece=selected?game.get(selected):null;
+
+ if(piece) {
+  const c=getChar(
+   decks[piece.color][pieceKind(piece.type)]
+  );
+
+  $("selectedInfo").innerHTML=
+   `<b>${selected}：${c.name}</b><br>`+
+   `${c.ability}（${c.type}）<br>`+
+   `消費エレメント：${c.cost}<br>`+
+   `${c.desc}`;
+
+  $("ability").disabled=
+   piece.color!==game.turn() ||
+   thinking ||
+   isFinished();
+
+ } else {
+  $("selectedInfo").textContent=
+   "盤面の駒を選択してください。";
+
+  $("ability").disabled=true;
+ }
+
+ $("cancel").disabled=!abilityMode;
+}
+
+/* =================================
+   通常移動
+================================= */
+
+function clickSquare(square) {
+ if(isFinished() || thinking || isCpuTurn())return;
+
+ if(abilityMode) {
+  abilityTarget(square);
+  return;
+ }
+
+ const piece=game.get(square);
+
+ if(selected) {
+  const move=legalMoves({
+   square:selected,
+   verbose:true
+  }).find(m=>m.to===square);
+
+  if(move) {
+   const result=game.move({
+    from:move.from,
+    to:move.to,
+    promotion:"q"
+   });
+
+   if(result) {
+    playMoveSound(!!result.captured,result.captured==="k");
+    addLog(
+     sideName(result.color)+
+     "："+result.from+" → "+result.to+
+     (result.captured?"（捕獲）":"")
+    );
+
+    if(result.captured==="k") {
+     winner=result.color;
+     addLog(sideName(result.color)+"の勝利！通常移動でキングを撃破！");
+    }
+
+    selected=null;
+    expireEffects(result.color);
+    checkOutcome();
+    render();
+
+    if(isCpuTurn()&&!isFinished())cpuMove();
+    return;
+   }
+  }
+ }
+
+ if(piece && piece.color===game.turn()) {
+  selected=square;
+ } else {
+  selected=null;
+ }
+
+ render();
+}
+
+/* =================================
+   エレメント消費
+================================= */
+
+function spend(c,color) {
+ if(elements[color]<c.cost) {
+  addLog("エレメント不足！");
+  return false;
+ }
+
+ elements[color]-=c.cost;
+ playSound(c.id);
+
+ addLog(
+  sideName(color)+"："+c.name+
+  "「"+c.ability+"」発動（-"+c.cost+"）"
+ );
+
+ return true;
+}
+
+/* =================================
+   ターン終了
+================================= */
+
+function switchTurn(color) {
+ const fen=game.fen().split(" ");
+
+ fen[1]=enemy(color);
+ fen[3]="-";
+ fen[5]=String(Number(fen[5])+1);
+
+ game.load(fen.join(" "));
+
+ expireEffects(color);
+
+ selected=null;
+ abilityMode=false;
+
+ checkOutcome();
+ render();
+
+ if(isCpuTurn()&&!isFinished()) {
+  cpuMove();
+ }
+}
+
+/* =================================
+   能力ボタン
+================================= */
+
+function abilityButton() {
+ if(!selected || isFinished())return;
+
+ const piece=game.get(selected);
+ if(!piece || piece.color!==game.turn())return;
+
+ const c=getChar(
+  decks[piece.color][pieceKind(piece.type)]
+ );
+
+ if(elements[piece.color]<c.cost) {
+  addLog("エレメントが足りません。");
+  return;
+ }
+
+ /* 天候掌握 */
+ if(c.id==="shuria") {
+  if(!spend(c,piece.color))return;
+
+  weather={
+   color:enemy(piece.color),
+   file:selected[0]
+  };
+
+  addLog(selected[0]+"列に嵐が発生！");
+  switchTurn(piece.color);
+  return;
+ }
+
+ /* 気配感知 */
+ if(c.id==="bishop") {
+  if(!spend(c,piece.color))return;
+
+  magicGuard[piece.color]=true;
+
+  addLog("気配感知を発動！");
+  switchTurn(piece.color);
+  return;
+ }
+
+ abilityMode=true;
+ render();
+}
+
+/* =================================
+   能力対象判定
+================================= */
+
+function distance(a,b) {
+ return {
+  x:Math.abs(a.charCodeAt(0)-b.charCodeAt(0)),
+  y:Math.abs(Number(a[1])-Number(b[1]))
+ };
+}
+
+function clearLine(from,to) {
+ const d=distance(from,to);
+
+ const dx=Math.sign(
+  to.charCodeAt(0)-from.charCodeAt(0)
+ );
+
+ const dy=Math.sign(
+  Number(to[1])-Number(from[1])
+ );
+
+ let x=from.charCodeAt(0)-97;
+ let y=Number(from[1])-1;
+
+ for(let i=1;i<Math.max(d.x,d.y);i++) {
+  x+=dx;
+  y+=dy;
+
+  const square=String.fromCharCode(x+97)+(y+1);
+
+  if(game.get(square))return false;
+ }
+
+ return true;
+}
+
+/* =================================
+   能力実行
+================================= */
+
+function abilityTarget(square) {
+ const piece=game.get(selected);
+ if(!piece)return;
+
+ const c=getChar(
+  decks[piece.color][pieceKind(piece.type)]
+ );
+
+ const target=game.get(square);
+ const d=distance(selected,square);
+
+ let valid=false;
+
+ switch(c.id) {
+
+  case "yomi":
+   valid=
+    !target &&
+    Math.max(d.x,d.y)<=2 &&
+    d.x+d.y>0;
+   break;
+
+  case "shoya":
+   valid=
+    !!target &&
+    target.color!==piece.color &&
+    (d.x===0 || d.y===0 || d.x===d.y) &&
+    Math.max(d.x,d.y)<=3 &&
+    clearLine(selected,square);
+   break;
+
+  case "sora":
+   valid=
+    !!target &&
+    target.color!==piece.color &&
+    Math.max(d.x,d.y)<=2 &&
+    d.x+d.y>0;
+   break;
+
+  case "hakuto":
+   valid=
+    !!target &&
+    target.color!==piece.color &&
+    (
+     (d.x===1 && d.y===2) ||
+     (d.x===2 && d.y===1)
+    );
+   break;
+
+  case "karin":
+   valid=
+    !!target &&
+    target.color!==piece.color;
+   break;
+
+  case "rook":
+   valid=
+    !!target &&
+    target.color===piece.color;
+   break;
+
+  case "pawn":
+   valid=
+    piece.type==="p" &&
+    legalMoves({
+     square:selected,
+     verbose:true
+    }).some(m=>m.to===square);
+   break;
+ }
+
+ if(!valid) {
+  addLog("そのマスは能力の対象外です。");
+  return;
+ }
+
+ if(!spend(c,piece.color))return;
+
+ /* 三次元掌握 */
+ if(c.id==="yomi") {
+  const movingPiece=game.remove(selected);
+  game.put(movingPiece,square);
+
+  addLog(selected+"から"+square+"へ転位！");
+ }
+
+ /* 攻撃能力 */
+ if(
+  ["shoya","sora","hakuto"].includes(c.id)
+ ) {
+  if(target.type==="k") {
+   winner=piece.color;
+   addLog(
+    sideName(piece.color)+"の勝利！"+
+    c.ability+"でキングを撃破！"
+   );
+   selected=null;
+   abilityMode=false;
+   render();
+   return;
+  }
+
+  game.remove(square);
+  addLog(square+"の敵駒を撃破！");
+ }
+
+ /* 音響絶界 */
+ if(c.id==="karin") {
+  if(target.type==="k") {
+   elements[piece.color]+=c.cost;
+   addLog("キングには使用できません。");
+   abilityMode=false;
+   render();
+   return;
+  }
+
+  silenced={
+   square:square,
+   color:enemy(piece.color)
+  };
+
+  addLog(square+"の駒を音響絶界で封じた！");
+ }
+
+ /* 簡易結界 */
+ if(c.id==="rook") {
+  shields[square]=piece.color;
+  addLog(square+"の味方駒に結界を付与！");
+ }
+
+ /* 前進強化 */
+ if(c.id==="pawn") {
+  const move=legalMoves({
+   square:selected,
+   verbose:true
+  }).find(m=>m.to===square);
+
+  if(move) {
+   game.move({
+    from:selected,
+    to:square,
+    promotion:"q"
+   });
+
+   addLog("ポーンが前進強化！");
+  }
+ }
+
+ switchTurn(piece.color);
+}
+
+/* =================================
+   CPU
+================================= */
+
+function cpuMove() {
+ if(!isCpuTurn() || isFinished() || thinking)return;
+
+ thinking=true;
+ selected=null;
+ render();
+
+ $("status").textContent="コンピュータが考えています…";
+
+ setTimeout(()=>{
+  if(!isCpuTurn() || isFinished()) {
+   thinking=false;
+   return;
+  }
+
+  const moves=legalMoves({verbose:true});
+
+  if(moves.length===0) {
+   thinking=false;
+   checkOutcome();
+   render();
+   return;
+  }
+
+  const color=game.turn();
+  let best=-Infinity;
+  let choices=[];
+
+  for(const move of moves) {
+   let score=0;
+
+   // キングを直接取れる手はCPUの最優先候補にする。
+   if(move.captured==="k") {
+    score=1000000;
+    if(score>best) {
+     best=score;
+     choices=[move];
+    } else if(score===best) {
+     choices.push(move);
+    }
+    continue;
+   }
+
+   const test=enableUnsafeKingMoves(new Chess(game.fen()));
+
+   test.move({
+    from:move.from,
+    to:move.to,
+    promotion:move.promotion||"q"
+   });
+
+   test.board().forEach(row=>{
+    row.forEach(piece=>{
+     if(piece) {
+      score+=
+       (piece.color===color?1:-1)*
+       VALUE[piece.type];
+     }
+    });
+   });
+
+   if(test.isCheck())score+=35;
+   if(test.isCheckmate())score+=100000;
+
+   score+=Math.random()*10;
+
+   if(score>best) {
+    best=score;
+    choices=[move];
+   } else if(score===best) {
+    choices.push(move);
+   }
+  }
+
+  const move=choices[
+   Math.floor(Math.random()*choices.length)
+  ];
+
+  const result=game.move({
+   from:move.from,
+   to:move.to,
+   promotion:move.promotion||"q"
+  });
+
+  if(result) {
+   playMoveSound(!!result.captured,result.captured==="k");
+   addLog(
+    "CPU："+move.from+" → "+move.to+
+    (move.captured?"（捕獲）":"")
+   );
+
+   if(result.captured==="k") {
+    winner=result.color;
+    addLog(sideName(result.color)+"の勝利！通常移動でキングを撃破！");
+   }
+
+   expireEffects(result.color);
+   checkOutcome();
+  }
+
+  thinking=false;
+  render();
+
+ },450);
+}
+
+/* =================================
+   デッキ編成
+================================= */
+
+function renderSlots() {
+ const side=$("sideSelect").value;
+ const kinds=[
+  "King","Queen","Rook",
+  "Bishop","Knight","Pawn"
+ ];
+
+ const host=$("slots");
+ host.innerHTML="";
+
+ kinds.forEach(kind=>{
+  const wrap=document.createElement("div");
+  wrap.style.marginBottom="10px";
+
+  const label=document.createElement("label");
+  label.className="muted";
+  label.textContent=kind+"枠";
+
+  const select=document.createElement("select");
+  select.style.width="100%";
+  select.style.marginTop="4px";
+
+  CHARS.filter(c=>c.kind===kind).forEach(c=>{
+   const option=document.createElement("option");
+   option.value=c.id;
+   option.textContent=c.name+"（"+c.el+"）";
+   option.selected=decks[side][kind]===c.id;
+   select.appendChild(option);
+  });
+
+  select.addEventListener("change",()=>{
+   decks[side][kind]=select.value;
+   updateDeckTotal();
+  });
+
+  wrap.append(label,select);
+  host.appendChild(wrap);
+ });
+
+ updateDeckTotal();
+}
+
+function updateDeckTotal() {
+ $("deckTotal").textContent=deckTotal(
+  $("sideSelect").value
+ );
+}
+
+function renderAbilityList() {
+ const host=$("abilityList");
+ host.innerHTML="";
+
+ CHARS.forEach(c=>{
+  const div=document.createElement("div");
+  div.className="char";
+
+  const name=document.createElement("b");
+  name.textContent=c.name;
+
+  const info=document.createElement("div");
+  info.innerHTML=
+   c.kind+"<br>"+
+   c.ability+"<br>"+
+   "分類："+c.type+"<br>"+
+   "消費："+c.cost+"<br>";
+
+  const desc=document.createElement("span");
+  desc.className="muted";
+  desc.textContent=c.desc;
+
+  div.append(name,info,desc);
+  host.appendChild(div);
+ });
+}
+
+/* =================================
+   UIイベント
+================================= */
+
+document.querySelectorAll(".tab").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>{
+   x.classList.toggle("active",x===btn);
+  });
+
+  $("deck").classList.toggle(
+   "hidden",btn.dataset.tab!=="deck"
+  );
+
+  $("rules").classList.toggle(
+   "hidden",btn.dataset.tab!=="rules"
+  );
+ });
+});
+
+$("sideSelect").addEventListener("change",renderSlots);
+
+$("applyDeck").addEventListener("click",init);
+
+$("ability").addEventListener("click",abilityButton);
+
+$("cancel").addEventListener("click",()=>{
+ abilityMode=false;
+ render();
+});
+
+$("reset").addEventListener("click",init);
+
+$("flip").addEventListener("click",()=>{
+ flipped=!flipped;
+ render();
+});
+
+$("mode").addEventListener("change",()=>{
+ selected=null;
+ render();
+
+ if(isCpuTurn())cpuMove();
+});
+
+$("humanSide").addEventListener("change",()=>{
+ flipped=$("humanSide").value==="b";
+ init();
+});
+
+/* =================================
+   起動
+================================= */
+
+renderSlots();
+renderAbilityList();
+init();
+
+</script>
+</body>
+</html>
